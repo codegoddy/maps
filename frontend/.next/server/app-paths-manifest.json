@@ -1,9 +1,12 @@
 {
   "/_not-found/page": "app/_not-found/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
-  "/roads/page": "app/roads/page.js",
-  "/maintenance/page": "app/maintenance/page.js",
-  "/reports/page": "app/reports/page.js",
   "/analytics/page": "app/analytics/page.js",
-  "/settings/page": "app/settings/page.js"
+  "/dashboard/page": "app/dashboard/page.js",
+  "/login/page": "app/login/page.js",
+  "/maintenance/page": "app/maintenance/page.js",
+  "/page": "app/page.js",
+  "/reports/page": "app/reports/page.js",
+  "/roads/page": "app/roads/page.js",
+  "/settings/page": "app/settings/page.js",
+  "/signup/page": "app/signup/page.js"
 }
