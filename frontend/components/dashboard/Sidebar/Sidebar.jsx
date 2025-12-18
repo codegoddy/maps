@@ -2,8 +2,10 @@ import Logo from "../../common/Logo/Logo";
 
 const navItems = [
   { id: "overview", label: "Overview" },
+  { id: "news", label: "News" },
   { id: "roads", label: "Roads" },
   { id: "maintenance", label: "Maintenance" },
+  { id: "improvements", label: "Improvements" },
   { id: "reports", label: "Reports" },
   { id: "analytics", label: "Analytics" },
   { id: "settings", label: "Settings" },

@@ -1,10 +1,12 @@
 /** @format */
 
+import Link from "next/link";
+
 export default function Logo({ size = "default" }) {
   const dimensions = size === "small" ? { width: 24, height: 24 } : { width: 32, height: 32 };
 
   return (
-    <div className="flex items-center gap-3">
+    <Link href="/" className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity">
       <div className="flex items-center justify-center">
         <svg
           width={dimensions.width}
@@ -27,6 +29,6 @@ export default function Logo({ size = "default" }) {
         </svg>
       </div>
       <span className="text-xl font-bold text-text-main">Road Incident</span>
-    </div>
+    </Link>
   );
 }

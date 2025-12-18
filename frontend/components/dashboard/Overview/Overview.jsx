@@ -1,20 +1,45 @@
-import { dashboardStats, liveAlerts, maintenanceTasks, realtimeReports, weatherData } from "../../../data/mockData";
+"use client";
+
+import { useState } from "react";
+import { dashboardStats, maintenanceTasks, weatherData, userSubmittedReports } from "../../../data/mockData";
 import StatsCard from "../StatsCard/StatsCard";
+import NetworkMap from "../NetworkMap/NetworkMap";
 
 export default function Overview() {
+  const [reports, setReports] = useState(userSubmittedReports);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newReport, setNewReport] = useState({
+    title: "",
+    type: "Bad Road",
+    location: "",
+    description: "",
+    severity: "Medium"
+  });
+
+  const handleAddReport = (e) => {
+    e.preventDefault();
+    const report = {
+      id: reports.length + 1,
+      ...newReport,
+      submittedBy: "Current User",
+      submittedAt: new Date().toLocaleString(),
+      status: "Pending Review",
+      image: null
+    };
+    setReports([report, ...reports]);
+    setNewReport({
+      title: "",
+      type: "Bad Road",
+      location: "",
+      description: "",
+      severity: "Medium"
+    });
+    setShowAddForm(false);
+  };
+
   return (
     <div className="text-text-main w-full max-w-full overflow-x-hidden">
       
-      {/* Live Ticker */}
-      <div className="bg-primary/10 border-y border-primary/30 py-2 flex items-center mb-4 overflow-hidden">
-        <span className="text-primary font-bold px-2 md:px-4 whitespace-nowrap z-10 bg-bg-dark text-xs md:text-sm">LIVE:</span>
-        <div className="animate-marquee whitespace-nowrap flex gap-4 md:gap-8 overflow-hidden w-full">
-          {[...liveAlerts, ...liveAlerts].map((alert, idx) => (
-            <span key={idx} className="text-xs md:text-sm font-medium text-white/90">{alert}</span>
-          ))}
-        </div>
-      </div>
-
       {/* Stats Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-4 px-4 md:px-6">
         {dashboardStats.map((stat, index) => (
@@ -34,7 +59,7 @@ export default function Overview() {
         {/* Top Row: Weather & System Health (2 columns on md+) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
           {/* Weather Widget */}
-          <div className="bg-gradient-to-br from-blue-600/20 to-purple-600/20 backdrop-blur-sm border border-white/10 rounded-xl p-4">
+          <div className="bg-gradient-to-br from-blue-600/20 to-purple-600/20 border border-white/10 rounded-xl p-4">
             <div className="flex items-center justify-between">
                <div>
                  <h3 className="text-xl md:text-2xl font-bold">{weatherData.current.temp}</h3>
@@ -48,7 +73,7 @@ export default function Overview() {
           </div>
 
           {/* System Health */}
-          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-4">
+          <div className="bg-white/5 border border-white/10 rounded-xl p-4">
              <h3 className="font-semibold text-sm mb-3">System Health</h3>
              <div className="space-y-3">
                <div>
@@ -73,45 +98,23 @@ export default function Overview() {
           </div>
         </div>
 
-        {/* Map - Full width */}
-        <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-4 md:p-6 h-[300px] md:h-[400px] flex flex-col relative group">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-3 md:mb-4 z-10">
-            <h3 className="font-semibold text-base md:text-lg">Live Network Status</h3>
-            <div className="flex gap-2 text-xs">
-              <span className="px-2 py-0.5 bg-green-500/20 text-green-400 rounded border border-green-500/30">Active</span>
-              <span className="px-2 py-0.5 bg-red-500/20 text-red-400 rounded border border-red-500/30">Incidents ({realtimeReports.filter(r => r.status === 'New').length})</span>
-            </div>
-          </div>
-          
-          <div className="flex-1 rounded-lg bg-black/40 border border-white/5 relative flex items-center justify-center overflow-hidden">
-            {/* Mock Map Detail */}
-            <div className="absolute inset-0 bg-[url('https://api.mapbox.com/styles/v1/mapbox/dark-v10/static/0,0,2/800x600?access_token=YOUR_TOKEN')] bg-cover bg-center opacity-30 mix-blend-overlay"></div>
-             {/* Mock Pins */}
-             <div className="absolute top-1/4 left-1/4 w-3 h-3 bg-red-500 rounded-full animate-ping"></div>
-             <div className="absolute top-1/4 left-1/4 w-3 h-3 bg-red-500 rounded-full"></div>
-             
-             <div className="absolute bottom-1/3 right-1/4 w-3 h-3 bg-orange-500 rounded-full animate-pulse"></div>
-             
-             <div className="absolute top-1/2 left-1/2 w-4 h-4 bg-primary/50 rounded-full border border-primary flex items-center justify-center text-[8px] text-white">You</div>
-
-            <p className="z-10 text-white/50 text-xs md:text-sm font-mono text-center px-2">[Interactive Map Module Loading...]</p>
-          </div>
-        </div>
+        {/* Network Map - Full width */}
+        <NetworkMap incidentCount={reports.length} />
 
         {/* Bottom Row: Reports & Tasks (2 columns on md+) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
           {/* Recent Incident Reports */}
-          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-4">
+          <div className="bg-white/5 border border-white/10 rounded-xl p-4">
              <h3 className="font-semibold text-sm mb-3">Recent Reports</h3>
              <div className="space-y-3 max-h-[300px] overflow-y-auto">
-               {realtimeReports.map(report => (
+               {reports.slice(0, 5).map(report => (
                  <div key={report.id} className="flex items-start gap-2 border-b border-white/5 pb-2 last:border-0">
                    <div className={`mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                     report.type === 'Accident' ? 'bg-red-500' : 'bg-yellow-500'
+                     report.severity === 'High' ? 'bg-red-500' : report.severity === 'Medium' ? 'bg-yellow-500' : 'bg-blue-500'
                    }`}></div>
                    <div className="min-w-0 flex-1">
-                     <p className="text-sm font-medium leading-tight truncate">{report.type} at {report.location}</p>
-                     <p className="text-[10px] text-text-muted mt-0.5">{report.timestamp} by {report.user}</p>
+                     <p className="text-sm font-medium leading-tight truncate">{report.title}</p>
+                     <p className="text-[10px] text-text-muted mt-0.5">{report.submittedAt} by {report.submittedBy}</p>
                    </div>
                  </div>
                ))}
@@ -119,7 +122,7 @@ export default function Overview() {
           </div>
 
           {/* Critical Maintenance Tasks */}
-          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-4">
+          <div className="bg-white/5 border border-white/10 rounded-xl p-4">
             <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-orange-400"></span> Priority Tasks
             </h3>
@@ -135,6 +138,112 @@ export default function Overview() {
               ))}
             </div>
           </div>
+        </div>
+
+        {/* New Report Management Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+          
+          {/* Add New Report */}
+          <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+            <div className="flex justify-between items-center mb-3">
+              <h3 className="font-semibold text-sm flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Add New Report
+              </h3>
+              <button
+                onClick={() => setShowAddForm(!showAddForm)}
+                className="px-3 py-1 bg-primary/20 hover:bg-primary/30 text-primary rounded-lg text-xs font-medium transition-all"
+              >
+                {showAddForm ? "Cancel" : "+ New Report"}
+              </button>
+            </div>
+
+            {showAddForm && (
+              <form onSubmit={handleAddReport} className="space-y-3">
+                <div>
+                  <label className="text-xs text-text-muted mb-1 block">Title</label>
+                  <input
+                    type="text"
+                    required
+                    value={newReport.title}
+                    onChange={(e) => setNewReport({...newReport, title: e.target.value})}
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    placeholder="Brief description of the issue"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-xs text-text-muted mb-1 block">Type</label>
+                    <select
+                      value={newReport.type}
+                      onChange={(e) => setNewReport({...newReport, type: e.target.value})}
+                      className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    >
+                      <option value="Bad Road">Bad Road</option>
+                      <option value="Safety Hazard">Safety Hazard</option>
+                      <option value="Maintenance">Maintenance</option>
+                      <option value="Construction">Construction</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs text-text-muted mb-1 block">Severity</label>
+                    <select
+                      value={newReport.severity}
+                      onChange={(e) => setNewReport({...newReport, severity: e.target.value})}
+                      className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    >
+                      <option value="Low">Low</option>
+                      <option value="Medium">Medium</option>
+                      <option value="High">High</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs text-text-muted mb-1 block">Location</label>
+                  <input
+                    type="text"
+                    required
+                    value={newReport.location}
+                    onChange={(e) => setNewReport({...newReport, location: e.target.value})}
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    placeholder="Street name, intersection, or landmark"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs text-text-muted mb-1 block">Description</label>
+                  <textarea
+                    required
+                    value={newReport.description}
+                    onChange={(e) => setNewReport({...newReport, description: e.target.value})}
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50 transition-all resize-none"
+                    rows="3"
+                    placeholder="Detailed description of the issue"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-primary hover:bg-primary/80 text-white font-medium py-2 rounded-lg text-sm transition-all"
+                >
+                  Submit Report
+                </button>
+              </form>
+            )}
+
+            {!showAddForm && (
+              <div className="text-center py-8 text-text-muted">
+                <svg className="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                <p className="text-xs">Click "New Report" to submit an issue</p>
+              </div>
+            )}
+          </div>
+
         </div>
 
       </div>

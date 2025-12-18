@@ -36,7 +36,16 @@ module.exports = {
       boxShadow: {
         'glow-primary': '0 4px 15px rgba(249, 115, 22, 0.3)',
         'glow-primary-hover': '0 8px 25px rgba(249, 115, 22, 0.5)',
-      }
+      },
+      keyframes: {
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+      },
+      animation: {
+        fadeIn: 'fadeIn 0.2s ease-out',
+      },
     },
   },
   plugins: [],

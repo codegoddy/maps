@@ -1,35 +1,103 @@
 import { useState, useEffect } from "react";
 import { defaultSettings } from "./userSettings";
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+// Convert backend format to frontend format
+const backendToFrontend = (data) => ({
+  account: {
+    name: data.display_name || defaultSettings.account.name,
+    email: data.email || defaultSettings.account.email,
+    avatar: data.avatar_url || defaultSettings.account.avatar,
+  },
+  theme: data.theme || defaultSettings.theme,
+  notifications: {
+    newIncidents: data.notify_new_incidents ?? defaultSettings.notifications.newIncidents,
+    roadMaintenance: data.notify_road_maintenance ?? defaultSettings.notifications.roadMaintenance,
+    highRiskRoads: data.notify_high_risk_roads ?? defaultSettings.notifications.highRiskRoads,
+  },
+  privacy: {
+    shareLocation: data.privacy_share_location ?? defaultSettings.privacy.shareLocation,
+    publicReports: data.privacy_public_reports ?? defaultSettings.privacy.publicReports,
+  },
+});
+
+// Convert frontend format to backend format
+const frontendToBackend = (settings) => ({
+  display_name: settings.account.name,
+  email: settings.account.email,
+  avatar_url: settings.account.avatar,
+  theme: settings.theme,
+  notify_new_incidents: settings.notifications.newIncidents,
+  notify_road_maintenance: settings.notifications.roadMaintenance,
+  notify_high_risk_roads: settings.notifications.highRiskRoads,
+  privacy_share_location: settings.privacy.shareLocation,
+  privacy_public_reports: settings.privacy.publicReports,
+});
+
 export default function Settings() {
   const [settings, setSettings] = useState(defaultSettings);
   const [avatarPreview, setAvatarPreview] = useState(defaultSettings.account.avatar);
   const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Load from localStorage on mount
+  // Load settings from backend on mount
   useEffect(() => {
-    const savedSettings = localStorage.getItem("userSettings");
-    if (savedSettings) {
+    const fetchSettings = async () => {
       try {
-        const parsed = JSON.parse(savedSettings);
-        setSettings(parsed);
-        setAvatarPreview(parsed.account.avatar);
-      } catch (e) {
-        console.error("Failed to parse settings", e);
+        const token = localStorage.getItem("access_token");
+        if (token) {
+          const response = await fetch(`${API_BASE}/api/settings`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          if (response.ok) {
+            const data = await response.json();
+            const frontendSettings = backendToFrontend(data);
+            setSettings(frontendSettings);
+            setAvatarPreview(frontendSettings.account.avatar);
+            localStorage.setItem("userSettings", JSON.stringify(frontendSettings));
+          } else {
+            // Fallback to localStorage if API fails
+            loadFromLocalStorage();
+          }
+        } else {
+          loadFromLocalStorage();
+        }
+      } catch (error) {
+        console.error("Failed to fetch settings from API", error);
+        loadFromLocalStorage();
+      } finally {
+        setIsLoading(false);
       }
-    }
+    };
+
+    const loadFromLocalStorage = () => {
+      const savedSettings = localStorage.getItem("userSettings");
+      if (savedSettings) {
+        try {
+          const parsed = JSON.parse(savedSettings);
+          setSettings(parsed);
+          setAvatarPreview(parsed.account.avatar);
+        } catch (e) {
+          console.error("Failed to parse settings", e);
+        }
+      }
+    };
+
+    fetchSettings();
   }, []);
 
-  // Save to localStorage on change
+  // Apply theme on settings change
   useEffect(() => {
-    localStorage.setItem("userSettings", JSON.stringify(settings));
-    // Apply theme
     if (settings.theme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-  }, [settings]);
+  }, [settings.theme]);
 
   // Handle Account Changes
   const handleAccountChange = (e) => {
@@ -68,10 +136,35 @@ export default function Settings() {
     setSettings(prev => ({ ...prev, theme: mode }));
   };
 
-  const saveManually = () => {
+  const saveSettings = async () => {
+    setIsSaving(true);
+    
+    // Always save to localStorage
     localStorage.setItem("userSettings", JSON.stringify(settings));
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2000);
+    
+    try {
+      const token = localStorage.getItem("access_token");
+      if (token) {
+        const response = await fetch(`${API_BASE}/api/settings`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(frontendToBackend(settings)),
+        });
+        
+        if (!response.ok) {
+          console.error("Failed to save settings to API");
+        }
+      }
+    } catch (error) {
+      console.error("Failed to save settings to API", error);
+    } finally {
+      setIsSaving(false);
+      setIsSaved(true);
+      setTimeout(() => setIsSaved(false), 2000);
+    }
   };
 
   return (
@@ -79,10 +172,11 @@ export default function Settings() {
       <div className="flex justify-between items-center mb-8">
         <h2 className="text-2xl font-bold">Settings</h2>
         <button 
-          onClick={saveManually}
-          className="bg-primary hover:bg-primary/80 text-white px-6 py-2 rounded-lg transition-colors text-sm font-medium"
+          onClick={saveSettings}
+          disabled={isSaving}
+          className="bg-primary hover:bg-primary/80 text-white px-6 py-2 rounded-lg transition-colors text-sm font-medium disabled:opacity-50"
         >
-          {isSaved ? "Saved!" : "Save Changes"}
+          {isSaving ? "Saving..." : isSaved ? "Saved!" : "Save Changes"}
         </button>
       </div>
 
@@ -214,6 +308,32 @@ export default function Settings() {
               checked={settings.privacy.publicReports}
               onChange={() => handleToggle('privacy', 'publicReports')}
             />
+            
+            {/* Location Permission Reset */}
+            <div className="mt-6 pt-6 border-t border-white/10">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="font-medium text-white mb-1">Location Permission</div>
+                  <div className="text-sm text-text-muted mb-3">
+                    Reset your browser location permission preference. You'll be asked again when accessing the map.
+                  </div>
+                  {localStorage.getItem('locationPermissionGranted') && (
+                    <div className="text-xs text-green-400 mb-2">
+                      ✓ Current status: {localStorage.getItem('locationPermissionGranted') === 'true' ? 'Allowed' : 'Denied'}
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={() => {
+                    localStorage.removeItem('locationPermissionGranted');
+                    alert('Location permission has been reset. You will be asked again when you access the network map.');
+                  }}
+                  className="ml-4 px-4 py-2 bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/50 rounded-lg text-orange-300 text-sm font-medium transition-colors whitespace-nowrap"
+                >
+                  Reset Permission
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 

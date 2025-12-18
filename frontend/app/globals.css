@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* TomTom Maps SDK Styles */
+@import '@tomtom-international/web-sdk-maps/dist/maps.css';
+
 @layer base {
   :root {
     --foreground-rgb: 255, 255, 255;
@@ -62,3 +65,18 @@
   animation: marquee 30s linear infinite;
 }
 
+/* Notification Slide Down Animation */
+@keyframes slide-down {
+  0% {
+    transform: translate(-50%, -100%);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-down {
+  animation: slide-down 0.3s ease-out forwards;
+}

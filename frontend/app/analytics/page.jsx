@@ -1,14 +1,41 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '../../context/AuthContext';
 import Sidebar from '../../components/dashboard/Sidebar/Sidebar';
 import Header from '../../components/dashboard/Header/Header';
-import { systemStats, predictions, analyticsData, monthlyData } from '../../data/mockData';
+import { apiRequest } from '../../lib/api';
 
 export default function AnalyticsPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [activeSection, setActiveSection] = useState('analytics');
+
+  const [analyticsDataState, setAnalyticsDataState] = useState([]);
+  const [monthlyTrend, setMonthlyTrend] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Fetch analytics data
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        const data = await apiRequest('/api/analytics');
+        setAnalyticsDataState(data.metrics || []);
+        setMonthlyTrend(data.monthly_trend || []);
+        setError(null);
+      } catch (error) {
+        console.error('Failed to fetch analytics:', error);
+        setError('Failed to load analytics data');
+        // Fallback or empty state could be handled here
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAnalytics();
+  }, []);
 
   const handleLogout = () => {
     router.push('/login');
@@ -41,112 +68,74 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Header */}
-        <Header />
+        <Header 
+          title="Analytics & Insights"
+          subtitle="Monitor performance metrics."
+          showNewReport={false}
+          user={user}
+        />
 
         {/* Page Content */}
         <div className="relative z-10 w-full max-w-full overflow-x-hidden p-4 md:p-6">
-          <h2 className="text-3xl font-bold text-text-main mb-6">Analytics & Insights</h2>
           
-          {/* System Stats */}
-          <div className="mb-8">
-            <h3 className="text-xl font-semibold text-text-main mb-4">System Performance</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {systemStats.map((stat, index) => (
-                <div 
-                  key={index}
-                  className="bg-bg-card border border-glass-border rounded-2xl p-6 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-glow-primary"
-                >
-                  <div className="text-text-muted text-sm font-medium mb-2">{stat.label}</div>
-                  <div className="text-3xl font-bold text-text-main mb-2">{stat.value}</div>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                      stat.status === 'positive' ? 'bg-emerald-500/20 text-emerald-400' :
-                      stat.status === 'negative' ? 'bg-red-500/20 text-red-400' :
-                      'bg-amber-500/20 text-amber-400'
-                    }`}>
-                      {stat.change}
-                    </span>
-                  </div>
-                </div>
-              ))}
+          {error && (
+            <div className="mb-6 bg-red-500/10 border border-red-500/30 rounded-2xl p-4 text-red-400">
+              {error}
             </div>
-          </div>
+          )}
 
           {/* Analytics Data */}
           <div className="mb-8">
             <h3 className="text-xl font-semibold text-text-main mb-4">Key Metrics</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {analyticsData.map((metric, index) => (
-                <div 
-                  key={index}
-                  className="bg-bg-card border border-glass-border rounded-2xl p-6 backdrop-blur-md"
-                >
-                  <div className="text-text-muted text-sm font-medium mb-2">{metric.label}</div>
-                  <div className={`text-3xl font-bold mb-2 ${metric.color}`}>{metric.value}</div>
-                  <div className="text-emerald-400 text-sm font-semibold">{metric.change}</div>
-                </div>
-              ))}
-            </div>
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {analyticsDataState.map((metric, index) => (
+                  <div 
+                    key={index}
+                    className="bg-bg-card border border-glass-border rounded-2xl p-6 backdrop-blur-md hover:border-primary/30 transition-all duration-300"
+                  >
+                    <div className="text-text-muted text-sm font-medium mb-2">{metric.label}</div>
+                    <div className={`text-3xl font-bold mb-2 ${metric.color}`}>{metric.value}</div>
+                    <div className="text-emerald-400 text-sm font-semibold">{metric.change}</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Monthly Trend */}
           <div className="mb-8">
             <h3 className="text-xl font-semibold text-text-main mb-4">Monthly Incident Trend</h3>
             <div className="bg-bg-card border border-glass-border rounded-2xl p-6 backdrop-blur-md">
-              <div className="flex items-end justify-between gap-2 h-64">
-                {monthlyData.map((value, index) => (
-                  <div key={index} className="flex-1 flex flex-col items-center gap-2">
-                    <div 
-                      className="w-full bg-gradient-to-t from-primary to-secondary rounded-t-lg transition-all duration-300 hover:opacity-80"
-                      style={{ height: `${(value / Math.max(...monthlyData)) * 100}%` }}
-                    ></div>
-                    <span className="text-text-muted text-xs">
-                      {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][index]}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Predictions */}
-          <div className="mb-8">
-            <h3 className="text-xl font-semibold text-text-main mb-4">AI-Powered Predictions</h3>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {predictions.map((prediction, index) => (
-                <div 
-                  key={index}
-                  className="bg-bg-card border border-glass-border rounded-2xl p-6 backdrop-blur-md hover:border-primary/30 transition-all duration-300"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <h4 className="text-text-main font-semibold text-lg">{prediction.region}</h4>
-                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                      prediction.risk === 'High' ? 'bg-red-500/20 text-red-400' :
-                      prediction.risk === 'Medium' ? 'bg-amber-500/20 text-amber-400' :
-                      'bg-emerald-500/20 text-emerald-400'
-                    }`}>
-                      {prediction.risk} Risk
-                    </span>
-                  </div>
-                  <div className="mb-3">
-                    <div className="flex items-center justify-between text-sm mb-1">
-                      <span className="text-text-muted">Degradation Level</span>
-                      <span className="text-text-main font-semibold">{prediction.degradation}</span>
-                    </div>
-                    <div className="w-full bg-bg-dark rounded-full h-2">
-                      <div 
-                        className={`h-2 rounded-full ${
-                          prediction.risk === 'High' ? 'bg-red-500' :
-                          prediction.risk === 'Medium' ? 'bg-amber-500' :
-                          'bg-emerald-500'
-                        }`}
-                        style={{ width: prediction.degradation }}
-                      ></div>
-                    </div>
-                  </div>
-                  <p className="text-text-muted text-sm">{prediction.predictedIssue}</p>
+              {loading ? (
+                 <div className="h-64 flex items-center justify-center text-text-muted">Loading chart...</div>
+              ) : (
+                <div className="flex items-end justify-between gap-2 h-64">
+                  {monthlyTrend.length > 0 ? monthlyTrend.map((value, index) => {
+                    const maxVal = Math.max(...monthlyTrend, 1); // Avoid division by zero
+                    const heightPct = (value / maxVal) * 100;
+                    return (
+                      <div key={index} className="flex-1 flex flex-col items-center gap-2 group">
+                        <div className="relative w-full h-full flex items-end">
+                           <div 
+                            className="w-full bg-gradient-to-t from-primary/50 to-primary rounded-t-sm transition-all duration-300 group-hover:opacity-100 opacity-80"
+                            style={{ height: `${heightPct}%` }}
+                          ></div>
+                        </div>
+                        <span className="text-text-muted text-xs">
+                          {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][index]}
+                        </span>
+                      </div>
+                    );
+                  }) : (
+                     <div className="w-full h-full flex items-center justify-center text-text-muted">No trend data available</div>
+                  )}
                 </div>
-              ))}
+              )}
             </div>
           </div>
         </div>

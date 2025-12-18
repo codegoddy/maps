@@ -147,3 +147,54 @@ export const liveAlerts = [
   "Traffic lights restored at 5th & Main",
   "Debris reported on Highway 42 near Exit 10",
 ];
+
+export const userSubmittedReports = [
+  {
+    id: 1,
+    title: "Cracked Pavement on Oak Street",
+    type: "Bad Road",
+    location: "Oak St, Block 15",
+    description: "Multiple cracks forming across the road surface",
+    severity: "Medium",
+    submittedBy: "John Doe",
+    submittedAt: "2025-12-15 09:30 AM",
+    status: "Pending Review",
+    image: null
+  },
+  {
+    id: 2,
+    title: "Missing Street Sign",
+    type: "Safety Hazard",
+    location: "Pine Ave & 3rd St",
+    description: "Stop sign missing at intersection",
+    severity: "High",
+    submittedBy: "Jane Smith",
+    submittedAt: "2025-12-14 02:15 PM",
+    status: "Under Investigation",
+    image: null
+  },
+  {
+    id: 3,
+    title: "Pothole Cluster",
+    type: "Bad Road",
+    location: "Highway 101, Mile 23",
+    description: "Several deep potholes causing vehicle damage",
+    severity: "High",
+    submittedBy: "Mike Johnson",
+    submittedAt: "2025-12-13 11:45 AM",
+    status: "Scheduled for Repair",
+    image: null
+  },
+  {
+    id: 4,
+    title: "Faded Road Markings",
+    type: "Maintenance",
+    location: "Main St, Downtown",
+    description: "Lane markings barely visible, needs repainting",
+    severity: "Low",
+    submittedBy: "Sarah Williams",
+    submittedAt: "2025-12-12 04:20 PM",
+    status: "Pending Review",
+    image: null
+  }
+];

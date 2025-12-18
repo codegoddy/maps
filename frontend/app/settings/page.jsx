@@ -2,11 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '../../context/AuthContext';
 import Sidebar from '../../components/dashboard/Sidebar/Sidebar';
 import Header from '../../components/dashboard/Header/Header';
 
 export default function SettingsPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [activeSection, setActiveSection] = useState('settings');
   const [settings, setSettings] = useState({
     username: 'Admin User',
@@ -68,11 +70,15 @@ export default function SettingsPage() {
         </div>
 
         {/* Header */}
-        <Header />
+        <Header 
+          title="Settings"
+          subtitle="Configure your account preferences and system settings."
+          showNewReport={false}
+          user={user}
+        />
 
         {/* Page Content */}
         <div className="relative z-10 w-full max-w-full overflow-x-hidden p-4 md:p-6">
-          <h2 className="text-3xl font-bold text-text-main mb-6">Settings</h2>
           
           {/* Account Settings */}
           <div className="mb-8">
