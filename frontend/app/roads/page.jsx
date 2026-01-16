@@ -7,6 +7,7 @@ import { Plus, RefreshCw, Loader2 } from 'lucide-react';
 import Sidebar from '../../components/dashboard/Sidebar/Sidebar';
 import Header from '../../components/dashboard/Header/Header';
 import AddRoadModal from '../../components/roads/AddRoadModal';
+import RoadsMap from '../../components/roads/RoadsMap';
 import { roadNews } from '../../data/mockData';
 
 export default function RoadsPage() {
@@ -139,6 +140,9 @@ export default function RoadsPage() {
               </button>
             </div>
           </div>
+          
+          {/* Map Section */}
+          <RoadsMap roads={roads} />
           
           {/* Loading State */}
           {isLoading ? (

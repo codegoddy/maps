@@ -9,14 +9,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from app.models.user import User
-
-# Database URL - using async SQLAlchemy
-DATABASE_URL = "postgresql+asyncpg://postgres.rrmmfekbydibsoptyrricm:nOZ96gHXWuzO9aO@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
+from app.core.config import settings
 
 async def update_user_role():
     # Create async engine
+    print(f"Connecting to database...")
     engine = create_async_engine(
-        DATABASE_URL,
+        settings.database_url,
         echo=False,
         connect_args={"server_settings": {"application_name": "update_role_script"}, "statement_cache_size": 0}
     )
@@ -27,18 +26,22 @@ async def update_user_role():
     )
     
     async with async_session() as session:
-        # Select user
-        result = await session.execute(
-            select(User).where(User.email == "admin@test.com")
-        )
-        user = result.scalar_one_or_none()
+        # Select all users
+        result = await session.execute(select(User))
+        users = result.scalars().all()
         
+        print("\n--- Registered Users ---")
+        for u in users:
+            print(f"Email: {u.email} | Role: {u.role} | ID: {u.id}")
+            
+        # Target specific update (uncomment and edit email to use)
+        target_email = "drickarienters@gmail.com" 
+        result = await session.execute(select(User).where(User.email == target_email))
+        user = result.scalar_one_or_none()
         if user:
             user.role = "admin"
             await session.commit()
-            print(f"Updated user {user.email} role to 'admin'")
-        else:
-            print("User not found")
+            print(f"Updated {target_email} to admin")
     
     await engine.dispose()
 

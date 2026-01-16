@@ -47,6 +47,7 @@ export default function NewsPage() {
           title="News Updates"
           subtitle="Latest updates on road conditions, maintenance, and reports."
           user={user}
+          showNewReport={false}
         />
 
         {/* Page Content */}

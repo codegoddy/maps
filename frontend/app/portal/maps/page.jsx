@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { getLocation, isApiKeyConfigured } from '../../../lib/apiip';
 import dynamic from 'next/dynamic';
@@ -17,8 +17,9 @@ const InteractiveMap = dynamic(() => import('../../../components/dashboard/Netwo
   )
 });
 
-export default function PortalMapsPage() {
+function MapsContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [locationData, setLocationData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -52,6 +53,26 @@ export default function PortalMapsPage() {
   };
 
   useEffect(() => {
+    // Check for query params first
+    const latParam = searchParams.get('lat');
+    const lngParam = searchParams.get('lng');
+
+    if (latParam && lngParam) {
+      const lat = parseFloat(latParam);
+      const lng = parseFloat(lngParam);
+      if (!isNaN(lat) && !isNaN(lng)) {
+        setLocationData({
+          latitude: lat,
+          longitude: lng,
+          city: 'Selected Location',
+          countryName: '',
+          connection: { isp: 'Unknown' }
+        });
+        setLoading(false);
+        return; // Skip auto-location
+      }
+    }
+
     // Check if user has previously granted location permission
     const checkStoredPermission = async () => {
       const storedPermission = localStorage.getItem('locationPermissionGranted');
@@ -77,7 +98,7 @@ export default function PortalMapsPage() {
     };
 
     checkStoredPermission();
-  }, []);
+  }, [searchParams]);
 
   // Helper function to fetch location data with browser coordinates
   const fetchLocationData = async (browserLocation) => {
@@ -229,5 +250,13 @@ export default function PortalMapsPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function PortalMapsPage() {
+  return (
+    <Suspense fallback={<div className="fixed inset-0 z-50 bg-black flex items-center justify-center"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>}>
+      <MapsContent />
+    </Suspense>
   );
 }

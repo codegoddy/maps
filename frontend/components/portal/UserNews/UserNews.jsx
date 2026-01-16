@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { apiRequest } from '../../../lib/api';
 import { roadNews } from '../../../data/mockData';
 
 export default function UserNews() {
+  const router = useRouter();
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -47,6 +49,17 @@ export default function UserNews() {
       default: return '📢';
     }
   };
+  
+  const handleNewsClick = (item) => {
+    if (item.latitude && item.longitude) {
+      router.push(`/portal/maps?lat=${item.latitude}&lng=${item.longitude}`);
+    } else {
+      // If no coordinates, maybe show a toast or just do nothing?
+      // Since reports don't have coords yet, let's just do nothing or maybe just expand details if we had that feature.
+      // For now, only redirect if coords exist.
+      console.log("No coordinates for this item.");
+    }
+  };
 
   if (loading) {
     return (
@@ -79,10 +92,11 @@ export default function UserNews() {
           news.map((item) => (
             <div 
               key={item.id}
-              className="bg-white/5 backdrop-blur-sm border border-glass-border rounded-2xl p-5 hover:bg-white/10 transition-all duration-300"
+              onClick={() => handleNewsClick(item)}
+              className={`bg-white/5 backdrop-blur-sm border border-glass-border rounded-2xl p-5 hover:bg-white/10 transition-all duration-300 ${item.latitude ? 'cursor-pointer hover:border-primary/50' : 'cursor-default'}`}
             >
               <div className="flex items-start gap-4">
-                <div className="text-3xl">{getTypeIcon(item.type)}</div>
+                <div className="text-3xl">{getTypeIcon(item.category || item.type)}</div>
                 <div className="flex-1">
                   <div className="flex items-start justify-between gap-4 mb-2">
                     <h3 className="text-lg font-semibold text-white">{item.title}</h3>
@@ -93,13 +107,13 @@ export default function UserNews() {
                   <p className="text-text-muted text-sm mb-3">{item.description}</p>
                   <div className="flex items-center gap-4 text-xs text-text-muted">
                     <span className="flex items-center gap-1">
-                      📍 {item.location}
+                      📍 {item.location || 'Unknown Location'}
                     </span>
                     <span className="flex items-center gap-1">
-                      📅 {item.date}
+                      📅 {new Date(item.timestamp || item.date).toLocaleDateString()}
                     </span>
                     <span className="px-2 py-0.5 bg-white/10 rounded-full">
-                      {item.type}
+                      {item.source}
                     </span>
                   </div>
                 </div>
@@ -113,7 +127,7 @@ export default function UserNews() {
       <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 flex items-center gap-3">
         <span className="text-blue-400">ℹ️</span>
         <p className="text-blue-300 text-sm">
-          News updates are managed by road authorities. Want to report something? Use the "Report Incident" feature.
+          News updates are managed by road authorities. Click on updates with location data to view them on the map.
         </p>
       </div>
     </div>

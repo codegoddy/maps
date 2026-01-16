@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import Sidebar from '../../components/dashboard/Sidebar/Sidebar';
 import Header from '../../components/dashboard/Header/Header';
+import AdminSettings from '../../components/portal/AdminSettings/AdminSettings';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -211,6 +212,13 @@ export default function SettingsPage() {
               Save Settings
             </button>
           </div>
+
+          {/* Admin Settings Section */}
+          {user?.role === 'admin' && (
+            <div className="mt-12 pt-8 border-t border-glass-border">
+              <AdminSettings />
+            </div>
+          )}
         </div>
       </div>
     </div>

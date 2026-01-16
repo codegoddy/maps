@@ -10,7 +10,7 @@ load_dotenv(os.path.join(os.getcwd(), 'backend', '.env'))
 sys.path.append(os.path.join(os.getcwd(), 'backend'))
 
 from app.db.session import async_session_maker
-from app.models import Road, MaintenanceTask, Report
+from app.models import Road, Report
 from sqlalchemy import select
 
 async def seed_data():
@@ -26,17 +26,6 @@ async def seed_data():
             db.add_all([
                 Road(title="Highway 101 Resurfacing", status="In Progress", location="Highway 101, MC", type="Construction", description="Major resurfacing work on the northbound lane."),
                 Road(title="Main St Pothole Repair", status="Completed", location="Main St, Downtown", type="Maintenance", description="Emergency pothole repairs completed.")
-            ])
-            
-        # Check maintenance
-        result = await db.execute(select(MaintenanceTask))
-        maint_count = len(result.scalars().all())
-        
-        if maint_count == 0:
-            print("Seeding sample maintenance tasks...")
-            db.add_all([
-                MaintenanceTask(task="Traffic Light Inspection", status="Scheduled", assigned_team="Alpha Team", priority="High", description="Routine inspection of traffic lights at major intersections."),
-                MaintenanceTask(task="Bridge Safety Check", status="In Progress", assigned_team="Beta Team", priority="Critical", description="Structural integrity check for various bridges.")
             ])
             
         # Check reports

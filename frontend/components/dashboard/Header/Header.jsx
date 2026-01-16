@@ -1,5 +1,7 @@
 /** @format */
 
+import Link from 'next/link';
+
 export default function Header({ 
   title = "Dashboard",
   subtitle = "Welcome back! Here's what's happening with your road management system.",
@@ -29,9 +31,10 @@ export default function Header({
             </button>
           )}
           <div className="flex items-center gap-3">
-            <div className="flex flex-col">
-              <span className="text-text-main font-medium text-sm">{userName}</span>
-            </div>
+            <Link href="/settings" className="flex flex-col hover:text-primary transition-colors cursor-pointer group">
+              <span className="text-text-main font-medium text-sm group-hover:text-primary transition-colors">{userName}</span>
+              <span className="text-xs text-text-muted group-hover:text-primary/70 transition-colors">Edit Profile</span>
+            </Link>
           </div>
         </div>
       </div>

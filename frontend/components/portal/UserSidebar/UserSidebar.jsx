@@ -16,7 +16,8 @@ import {
   ChevronRight,
   LogIn,
   LogOut,
-  User
+  User,
+  Settings
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 
@@ -29,7 +30,6 @@ const navItems = [
   { id: 'divider1', type: 'divider' },
   { id: 'report', label: 'Report Incident', icon: AlertTriangle, type: 'action', path: '/portal/report' },
   { id: 'community', label: 'Community Reports', icon: Users, type: 'action', path: '/portal/community' },
-  { id: 'improvements', label: 'Road Improvements', icon: HardHat, type: 'action', path: '/portal/improvements' },
   { id: 'divider2', type: 'divider' },
   { id: 'emergency', label: 'Emergency Helpline', icon: Phone, type: 'emergency', path: '/portal/emergency' },
 ];

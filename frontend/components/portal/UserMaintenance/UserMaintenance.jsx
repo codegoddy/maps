@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { getMaintenanceTasks } from '../../../lib/maintenance';
-import { maintenanceTasks } from '../../../data/mockData';
+import { apiRequest } from '../../../lib/api';
 import { Loader2 } from 'lucide-react';
 
 export default function UserMaintenance() {
@@ -17,12 +16,13 @@ export default function UserMaintenance() {
   const fetchTasks = async () => {
     try {
       setLoading(true);
-      const data = await getMaintenanceTasks();
+      // Fetch roads with type=Maintenance
+      const data = await apiRequest('/api/roads?type=Maintenance');
       setTasks(data);
     } catch (err) {
       console.error('Failed to fetch tasks:', err);
-      // Fallback to mock data
-      setTasks(maintenanceTasks);
+      // If API fails, we could fallback to mock, but better to show error or empty
+      setTasks([]);
     } finally {
       setLoading(false);
     }
@@ -101,7 +101,7 @@ export default function UserMaintenance() {
               <div className="flex flex-col lg:flex-row justify-between gap-4 mb-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
-                    <h3 className="text-lg font-semibold text-white">{task.task}</h3>
+                    <h3 className="text-lg font-semibold text-white">{task.title}</h3>
                     <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(task.status)}`}>
                       {task.status}
                     </span>
@@ -111,17 +111,17 @@ export default function UserMaintenance() {
                 <div className="flex items-center gap-6 text-sm">
                   <div className="flex flex-col">
                     <span className="text-text-muted text-xs uppercase tracking-wider">Priority</span>
-                    <span className={`font-medium ${getPriorityColor(task.priority)}`}>{task.priority}</span>
+                    <span className={`font-medium ${getPriorityColor(task.priority)}`}>{task.priority || 'Medium'}</span>
                   </div>
                   <div className="flex flex-col">
                     <span className="text-text-muted text-xs uppercase tracking-wider">Due Date</span>
                     <span className="text-white font-medium">
-                      {task.due_date ? new Date(task.due_date).toLocaleDateString() : (task.dueDate || 'N/A')}
+                      {task.date ? new Date(task.date).toLocaleDateString() : 'N/A'}
                     </span>
                   </div>
                   <div className="flex flex-col">
                     <span className="text-text-muted text-xs uppercase tracking-wider">Team</span>
-                    <span className="text-white font-medium">{task.assigned_team || task.assignedTeam || 'Unassigned'}</span>
+                    <span className="text-white font-medium">{task.assigned_team || 'Unassigned'}</span>
                   </div>
                 </div>
               </div>
@@ -152,7 +152,7 @@ export default function UserMaintenance() {
       <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 flex items-center gap-3">
         <span className="text-blue-400">ℹ️</span>
         <p className="text-blue-300 text-sm">
-          Maintenance schedules are managed by road crews. Track progress here or comment on improvements in the "Road Improvements" section.
+          Maintenance schedules are managed by road crews. Track progress here.
         </p>
       </div>
     </div>

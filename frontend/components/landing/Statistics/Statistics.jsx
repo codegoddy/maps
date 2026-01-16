@@ -2,13 +2,43 @@
 
 // CSS removed
 
-const stats = [
-  { number: "5,000+", label: "Roads Managed" },
-  { number: "300+", label: "Organizations" },
-  { number: "99.9%", label: "Uptime" },
-];
+
+
+"use client";
+
+import { useState, useEffect } from 'react';
+import { apiRequest } from '../../../lib/api';
 
 export default function Statistics() {
+  const [stats, setStats] = useState([
+    { number: "0", label: "Active Maintenance" },
+    { number: "0", label: "Bad Roads Reports" },
+    { number: "0", label: "Construction Zones" },
+  ]);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const data = await apiRequest('/api/analytics');
+        if (data.metrics) {
+          const maintenance = data.metrics.find(m => m.label === "Active Maintenance")?.value || 0;
+          const incidents = data.metrics.find(m => m.label === "Total Incidents")?.value || 0;
+          const roadWorks = data.metrics.find(m => m.label === "Active Road Works")?.value || 0;
+
+          setStats([
+            { number: maintenance.toString(), label: "Active Maintenance" },
+            { number: incidents.toString(), label: "Bad Roads Reports" },
+            { number: roadWorks.toString(), label: "Construction Zones" },
+          ]);
+        }
+      } catch (err) {
+        console.error("Failed to fetch statistics:", err);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
   return (
     <section className="py-16 bg-bg-dark -mt-16 relative z-20 md:mt-0 md:py-12">
       <div className="max-w-[1280px] mx-auto px-6">

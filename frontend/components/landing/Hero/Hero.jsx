@@ -21,10 +21,6 @@ export default function Hero() {
             maintenance, and safety. Track conditions, manage incidents, and
             ensure optimal road performance with AI-driven insights.
           </p>
-          <div className="flex justify-center gap-6 animate-fade-in [animation-delay:0.6s] [animation-fill-mode:backwards] flex-col md:flex-row w-full md:w-auto max-w-[400px] md:max-w-none">
-            <button className="btn-primary">Get Started Now</button>
-            <button className="btn-secondary">View Demo</button>
-          </div>
         </div>
       </div>
     </section>

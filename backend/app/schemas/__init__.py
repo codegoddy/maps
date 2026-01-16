@@ -53,7 +53,11 @@ class RoadBase(BaseModel):
     title: str
     status: Optional[str] = "Active"
     location: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     description: Optional[str] = None
+    priority: Optional[str] = "Medium"
+    assigned_team: Optional[str] = None
     type: Optional[str] = None
 
 
@@ -79,46 +83,13 @@ class RoadResponse(RoadBase):
         from_attributes = True
 
 
-# ============== Maintenance Schemas ==============
-class MaintenanceBase(BaseModel):
-    task: str
-    status: Optional[str] = "Scheduled"
-    assigned_team: Optional[str] = None
-    team_leader: Optional[str] = None
-    team_contact: Optional[str] = None
-    priority: Optional[str] = "Medium"
-    description: Optional[str] = None
-
-
-class MaintenanceCreate(MaintenanceBase):
-    due_date: Optional[DateType] = None
-
-
-class MaintenanceUpdate(BaseModel):
-    task: Optional[str] = None
-    status: Optional[str] = None
-    assigned_team: Optional[str] = None
-    team_leader: Optional[str] = None
-    team_contact: Optional[str] = None
-    priority: Optional[str] = None
-    due_date: Optional[DateType] = None
-    description: Optional[str] = None
-
-
-class MaintenanceResponse(MaintenanceBase):
-    id: UUID
-    due_date: Optional[DateType]
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
-
-
 # ============== Report Schemas ==============
 class ReportBase(BaseModel):
     title: str
     type: Optional[str] = None
     location: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     description: Optional[str] = None
     severity: Optional[str] = "Medium"
 
@@ -131,6 +102,8 @@ class ReportUpdate(BaseModel):
     title: Optional[str] = None
     type: Optional[str] = None
     location: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     description: Optional[str] = None
     severity: Optional[str] = None
     status: Optional[str] = None
@@ -276,4 +249,3 @@ class ImprovementCommentResponse(BaseModel):
 class MessageResponse(BaseModel):
     message: str
     success: bool = True
-

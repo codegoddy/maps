@@ -62,8 +62,14 @@ export default function Login() {
     setApiError("");
 
     try {
-      await login(formData.email, formData.password);
-      router.push("/dashboard");
+      const response = await login(formData.email, formData.password);
+      
+      // Redirect based on user role
+      if (response.user?.role === "admin") {
+        router.push("/dashboard");
+      } else {
+        router.push("/portal/overview");
+      }
     } catch (err) {
       setApiError(err.message || "Invalid email or password");
     } finally {

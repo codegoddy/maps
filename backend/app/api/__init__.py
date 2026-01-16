@@ -1,14 +1,13 @@
 """API module initialization."""
 
 from fastapi import APIRouter
-from app.api.routes import auth, roads, maintenance, reports, dashboard, news, analytics, settings, improvements, admin_utils
+from app.api.routes import auth, roads, reports, dashboard, news, analytics, settings, improvements, admin_utils
 
 api_router = APIRouter(prefix="/api")
 
 # Include all route modules
 api_router.include_router(auth.router)
 api_router.include_router(roads.router)
-api_router.include_router(maintenance.router)
 api_router.include_router(reports.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(news.router)

@@ -78,9 +78,13 @@ export default function SignUp() {
 
     try {
       const response = await signup(formData.email, formData.password, formData.name);
-      // If auto-logged in (token returned), go to dashboard
+      // If auto-logged in (token returned), redirect based on role
       if (response.access_token) {
-        router.push("/dashboard");
+        if (response.user?.role === "admin") {
+          router.push("/dashboard");
+        } else {
+          router.push("/portal/overview");
+        }
       } else {
         // Otherwise redirect to login
         router.push("/login?registered=true");

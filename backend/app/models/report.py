@@ -3,7 +3,7 @@ Report models for user submissions and realtime reports.
 """
 
 import uuid
-from sqlalchemy import Column, String, Text, DateTime, ForeignKey, Boolean
+from sqlalchemy import Column, String, Text, DateTime, ForeignKey, Boolean, Float
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -19,6 +19,8 @@ class Report(Base):
     title = Column(String(255), nullable=False)
     type = Column(String(50))
     location = Column(String(255))
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
     description = Column(Text)
     severity = Column(String(20), default="Medium")
     submitted_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)

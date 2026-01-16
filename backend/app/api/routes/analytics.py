@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, extract
 
 from app.db import get_db
-from app.models import Road, MaintenanceTask, Report
+from app.models import Road, Report
 from app.core.rate_limit import limiter
 import datetime
 
@@ -24,15 +24,21 @@ async def get_analytics(request: Request, db: AsyncSession = Depends(get_db)):
     reports_result = await db.execute(select(func.count(Report.id)))
     total_incidents = reports_result.scalar() or 0
     
-    # 2. Active Maintenance
+    # 2. Active Maintenance (Roads with type='Maintenance')
     maintenance_result = await db.execute(
-        select(func.count(MaintenanceTask.id)).where(MaintenanceTask.status != "Completed")
+        select(func.count(Road.id)).where(
+            Road.type == "Maintenance",
+            Road.status != "Completed"
+        )
     )
     active_maintenance = maintenance_result.scalar() or 0
     
-    # 3. Active Road Works (Roads In Progress)
+    # 3. Active Road Works (Roads with type='Construction')
     roads_result = await db.execute(
-        select(func.count(Road.id)).where(Road.status == "In Progress")
+        select(func.count(Road.id)).where(
+            Road.type == "Construction",
+            Road.status != "Completed"
+        )
     )
     road_works = roads_result.scalar() or 0
     

@@ -2,11 +2,31 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, X, MapPin, Loader2, ZoomIn, ZoomOut, Locate } from 'lucide-react';
+import { createRoot } from 'react-dom/client';
+import { Search, X, MapPin, Loader2, ZoomIn, ZoomOut, Locate, TriangleAlert, Construction, Wrench } from 'lucide-react';
+import { apiRequest } from '../../../lib/api';
 
 // Dynamic import for TomTom SDK (client-side only)
 let tt = null;
 let ttServices = null;
+
+const MarkerComponent = ({ type }) => {
+  let color = "text-blue-500";
+  let Icon = MapPin;
+  
+  if (type === "Bad Road") { color = "text-red-500"; Icon = TriangleAlert; }
+  else if (type === "Construction") { color = "text-amber-500"; Icon = Construction; }
+  else if (type === "Maintenance") { color = "text-blue-500"; Icon = Wrench; }
+
+  return (
+    <div className="p-2 bg-black/80 rounded-full border border-white/20 shadow-xl hover:scale-110 transition-transform cursor-pointer group">
+      <Icon className={`w-5 h-5 ${color}`} />
+      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 text-white text-xs rounded opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none transition-opacity">
+        {type}
+      </div>
+    </div>
+  );
+};
 
 export default function InteractiveMap({ 
   latitude, 
@@ -16,7 +36,8 @@ export default function InteractiveMap({
 }) {
   const mapContainer = useRef(null);
   const mapInstance = useRef(null);
-  const markerRef = useRef(null);
+  const userMarkerRef = useRef(null);
+  const roadMarkersRef = useRef([]);
   
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -26,8 +47,22 @@ export default function InteractiveMap({
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [currentLocation, setCurrentLocation] = useState({ lat: latitude, lng: longitude });
   const [mapReady, setMapReady] = useState(false);
+  const [roads, setRoads] = useState([]);
 
   const TOMTOM_KEY = process.env.NEXT_PUBLIC_TOMTOM_KEY;
+
+  // Fetch roads data
+  useEffect(() => {
+    const fetchRoads = async () => {
+      try {
+        const data = await apiRequest('/api/roads');
+        setRoads(data);
+      } catch (err) {
+        console.error("Failed to fetch roads for map:", err);
+      }
+    };
+    fetchRoads();
+  }, []);
 
   // Initialize TomTom SDK
   useEffect(() => {
@@ -62,14 +97,13 @@ export default function InteractiveMap({
             container: mapContainer.current,
             center: [lng, lat],
             zoom: 14,
-            // Use the proper HTTPS URL for the night style
             style: `https://api.tomtom.com/style/1/style/22.2.1-*?map=basic_night&key=${TOMTOM_KEY}`,
           });
 
           mapInstance.current.addControl(new tt.NavigationControl(), 'bottom-right');
 
           // Add marker for current location
-          markerRef.current = new tt.Marker({
+          userMarkerRef.current = new tt.Marker({
             color: '#f97316',
             draggable: false,
           })
@@ -105,14 +139,14 @@ export default function InteractiveMap({
     };
   }, [TOMTOM_KEY]);
 
-  // Update marker when location changes
+  // Update user marker when location changes
   useEffect(() => {
-    if (mapInstance.current && markerRef.current && mapReady) {
+    if (mapInstance.current && userMarkerRef.current && mapReady) {
       const lng = Number(currentLocation.lng);
       const lat = Number(currentLocation.lat);
 
       if (!isNaN(lng) && !isNaN(lat)) {
-        markerRef.current.setLngLat([lng, lat]);
+        userMarkerRef.current.setLngLat([lng, lat]);
         mapInstance.current.flyTo({
           center: [lng, lat],
           zoom: 14,
@@ -121,6 +155,39 @@ export default function InteractiveMap({
       }
     }
   }, [currentLocation, mapReady]);
+
+  // Update road markers
+  useEffect(() => {
+    if (mapInstance.current && mapReady && roads.length > 0) {
+      // Clear existing road markers
+      roadMarkersRef.current.forEach(marker => marker.remove());
+      roadMarkersRef.current = [];
+
+      // Filter valid roads
+      const validRoads = roads.filter(r => r.latitude && r.longitude);
+
+      validRoads.forEach(road => {
+        const markerElement = document.createElement('div');
+        const root = createRoot(markerElement);
+        root.render(<MarkerComponent type={road.type} />);
+
+        const popup = new tt.Popup({ offset: 30 }).setHTML(`
+          <div style="color: black; padding: 5px;">
+            <strong>${road.title}</strong><br/>
+            <span style="font-size: 0.8em">${road.location}</span><br/>
+            <span style="font-size: 0.8em; color: gray">${road.status}</span>
+          </div>
+        `);
+
+        const marker = new tt.Marker({ element: markerElement })
+          .setLngLat([road.longitude, road.latitude])
+          .setPopup(popup)
+          .addTo(mapInstance.current);
+        
+        roadMarkersRef.current.push(marker);
+      });
+    }
+  }, [roads, mapReady]);
 
   // Search for locations
   const handleSearch = useCallback(async (query) => {

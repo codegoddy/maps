@@ -27,7 +27,16 @@ export async function getLocation(ip = null) {
       options.ip = ip;
     }
 
-    const result = await apiip.getLocation(options);
+    // Add 5s timeout to prevent hanging
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Location request timed out')), 5000)
+    );
+
+    const result = await Promise.race([
+      apiip.getLocation(options),
+      timeoutPromise
+    ]);
+    
     return result;
   } catch (error) {
     console.error('Apiip.net error:', error);

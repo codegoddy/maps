@@ -56,12 +56,32 @@ async def signup(request: Request, signup_data: SignUpRequest, db: AsyncSession 
                 detail="Failed to create user"
             )
         
+        # Determine role based on whitelist
+        role = "user"
+        try:
+            from app.models.site_setting import SiteSetting
+            import json
+            
+            # Check whitelist
+            result = await db.execute(select(SiteSetting).where(SiteSetting.key == "admin_whitelist"))
+            setting = result.scalar_one_or_none()
+            
+            if setting:
+                whitelist = json.loads(setting.value)
+                if isinstance(whitelist, list) and signup_data.email in whitelist:
+                    role = "admin"
+        except Exception as e:
+            print(f"Error checking whitelist: {e}")
+            # Default to user on error
+            pass
+
         # Create user in local database
         new_user = User(
             email=signup_data.email,
             hashed_password="supabase_managed",
             name=signup_data.name,
-            supabase_id=user_id
+            supabase_id=user_id,
+            role=role
         )
         db.add(new_user)
         await db.commit()
@@ -73,7 +93,8 @@ async def signup(request: Request, signup_data: SignUpRequest, db: AsyncSession 
             "user": {
                 "id": user_id,
                 "email": signup_data.email,
-                "name": signup_data.name
+                "name": signup_data.name,
+                "role": role
             }
         }
     except Exception as e:
@@ -85,7 +106,7 @@ async def signup(request: Request, signup_data: SignUpRequest, db: AsyncSession 
 
 @router.post("/login", response_model=AuthResponse)
 @limiter.limit("10/minute")
-async def login(request: Request, login_data: LoginRequest):
+async def login(request: Request, login_data: LoginRequest, db: AsyncSession = Depends(get_db)):
     """Login user with Supabase Auth."""
     try:
         # Sign in with Supabase (async)
@@ -101,6 +122,10 @@ async def login(request: Request, login_data: LoginRequest):
                 detail="Invalid email or password"
             )
         
+        # Get user role from database
+        result = await db.execute(select(User).where(User.email == login_data.email))
+        db_user = result.scalar_one_or_none()
+        
         return {
             "access_token": access_token,
             "refresh_token": refresh_token,
@@ -108,7 +133,8 @@ async def login(request: Request, login_data: LoginRequest):
             "user": {
                 "id": user.get("id"),
                 "email": user.get("email"),
-                "name": user.get("user_metadata", {}).get("name")
+                "name": user.get("user_metadata", {}).get("name"),
+                "role": db_user.role if db_user else "user"
             }
         }
     except Exception:

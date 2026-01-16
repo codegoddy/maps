@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
 from app.db import get_db
-from app.models import User, Road, MaintenanceTask, Report, Alert
+from app.models import User, Road, Report, Alert
 from app.schemas import AlertCreate, AlertResponse, MessageResponse
 from app.core.rate_limit import limiter
 from app.api.deps import get_current_active_user
@@ -21,26 +21,33 @@ router = APIRouter(tags=["Dashboard"])
 async def get_dashboard_stats(request: Request, db: AsyncSession = Depends(get_db)):
     """Get dashboard statistics."""
     roads_count = await db.execute(select(func.count(Road.id)))
-    maintenance_count = await db.execute(
-        select(func.count(MaintenanceTask.id)).where(
-            MaintenanceTask.status.in_(["In Progress", "Scheduled"])
+    
+    # Active projects now derived from Roads (Construction/Maintenance in progress)
+    active_projects_count = await db.execute(
+        select(func.count(Road.id)).where(
+            Road.type.in_(["Construction", "Maintenance"]),
+            Road.status == "In Progress"
         )
     )
+    
     reports_count = await db.execute(
         select(func.count(Report.id)).where(Report.status == "Pending Review")
     )
+    
+    # Completed tasks derived from Roads (Maintenance completed)
     completed_count = await db.execute(
-        select(func.count(MaintenanceTask.id)).where(MaintenanceTask.status == "Completed")
+        select(func.count(Road.id)).where(
+            Road.type == "Maintenance",
+            Road.status == "Completed"
+        )
     )
     
     return [
         {"title": "Total Roads", "value": str(roads_count.scalar() or 0), "change": "+12 this month", "changeType": "positive"},
-        {"title": "Active Projects", "value": str(maintenance_count.scalar() or 0), "change": "In progress", "changeType": "neutral"},
+        {"title": "Active Projects", "value": str(active_projects_count.scalar() or 0), "change": "In progress", "changeType": "neutral"},
         {"title": "Pending Reports", "value": str(reports_count.scalar() or 0), "change": "Needs review", "changeType": "negative"},
         {"title": "Completed Tasks", "value": str(completed_count.scalar() or 0), "change": "+23 this week", "changeType": "positive"}
     ]
-
-
 
 
 @router.get("/alerts", response_model=List[AlertResponse])

@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { AuthProvider } from '../../context/AuthContext';
 import UserSidebar from '../../components/portal/UserSidebar/UserSidebar';
+import Footer from '../../components/common/Footer/Footer';
 
 const pageTitles = {
   '/portal': '📊 Dashboard Overview',
@@ -63,6 +64,8 @@ export default function PortalLayout({ children }) {
 
           {/* Page Content */}
           {children}
+          
+          <Footer />
         </div>
       </div>
     </AuthProvider>

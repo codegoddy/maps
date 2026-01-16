@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # Import our models and settings
 from app.db.session import Base
-from app.models import User, Road, MaintenanceTask, Report, RealtimeReport, Alert, DashboardStat, UserSettings, RoadImprovement, ImprovementComment
+from app.models import User, Road, Report, RealtimeReport, Alert, DashboardStat, UserSettings, RoadImprovement, ImprovementComment
 from dotenv import load_dotenv
 
 # Load environment variables

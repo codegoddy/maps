@@ -2,11 +2,64 @@
 
 // CSS removed
 
+/** @format */
+
+// CSS removed
+
+"use client";
+
+import { useState, useEffect } from 'react';
+import { apiRequest } from '../../../lib/api';
+
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const [sections, setSections] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const data = await apiRequest('/api/settings/footer');
+        if (data && data.sections) {
+          setSections(data.sections);
+        }
+      } catch (err) {
+        console.error("Failed to fetch footer settings:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSettings();
+  }, []);
+
+  // Default sections if loading or error
+  const defaultSections = [
+    {
+      title: "Product",
+      links: [
+        { label: "Features", url: "#features" },
+      ]
+    },
+    {
+      title: "Company",
+      links: [
+        { label: "About", url: "#about" },
+        { label: "Contact", url: "#contact" },
+      ]
+    },
+    {
+      title: "Support",
+      links: [
+        { label: "Help Center", url: "#help" },
+      ]
+    }
+  ];
+
+  const displaySections = sections.length > 0 ? sections : defaultSections;
 
   return (
-    <footer className="bg-bg-dark pt-20 pb-8 border-t border-glass-border relative z-10">
+    <footer className="bg-bg-dark pt-20 pb-8 border-t border-glass-border relative z-10 w-full">
       <div className="max-w-[1280px] mx-auto px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr] gap-16 mb-16">
           <div className="footer-section">
@@ -17,57 +70,21 @@ export default function Footer() {
               Streamlining road management for safer infrastructure worldwide.
             </p>
           </div>
-          <div className="footer-section">
-            <h4 className="text-text-main text-sm uppercase tracking-wider font-semibold mb-6">Product</h4>
-            <ul className="list-none p-0 m-0">
-              <li className="mb-3">
-                <a href="#features" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">Features</a>
-              </li>
-              <li className="mb-3">
-                <a href="#pricing" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">Pricing</a>
-              </li>
-              <li className="mb-3">
-                <a href="#integrations" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">Integrations</a>
-              </li>
-              <li className="mb-3">
-                <a href="#api" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">API</a>
-              </li>
-            </ul>
-          </div>
-          <div className="footer-section">
-            <h4 className="text-text-main text-sm uppercase tracking-wider font-semibold mb-6">Company</h4>
-            <ul className="list-none p-0 m-0">
-              <li className="mb-3">
-                <a href="#about" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">About</a>
-              </li>
-              <li className="mb-3">
-                <a href="#careers" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">Careers</a>
-              </li>
-              <li className="mb-3">
-                <a href="#contact" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">Contact</a>
-              </li>
-              <li className="mb-3">
-                <a href="#blog" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">Blog</a>
-              </li>
-            </ul>
-          </div>
-          <div className="footer-section">
-            <h4 className="text-text-main text-sm uppercase tracking-wider font-semibold mb-6">Support</h4>
-            <ul className="list-none p-0 m-0">
-              <li className="mb-3">
-                <a href="#help" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">Help Center</a>
-              </li>
-              <li className="mb-3">
-                <a href="#docs" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">Documentation</a>
-              </li>
-              <li className="mb-3">
-                <a href="#status" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">System Status</a>
-              </li>
-              <li className="mb-3">
-                <a href="#security" className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">Security</a>
-              </li>
-            </ul>
-          </div>
+          
+          {displaySections.map((section, index) => (
+            <div className="footer-section" key={index}>
+              <h4 className="text-text-main text-sm uppercase tracking-wider font-semibold mb-6">{section.title}</h4>
+              <ul className="list-none p-0 m-0">
+                {section.links.map((link, linkIndex) => (
+                  <li className="mb-3" key={linkIndex}>
+                    <a href={link.url} className="text-text-muted no-underline text-[0.95rem] transition-all duration-300 hover:text-primary hover:translate-x-0.5 hover:inline-block">
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
         <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-glass-border text-center md:text-left gap-6 md:gap-0">
           <p className="text-text-muted text-sm">&copy; {currentYear} Road Incident. All rights reserved.</p>
